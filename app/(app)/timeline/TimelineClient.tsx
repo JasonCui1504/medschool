@@ -14,6 +14,7 @@ import { api, btnCls, chipCls, dangerCls, errMsg, ghostCls, inputCls, labelCls, 
 const SOURCES = [
   { key: "deadline", label: "Deadlines" },
   { key: "program", label: "Programs" },
+  { key: "school", label: "Schools" },
   { key: "plan", label: "Plan" },
   { key: "countdown", label: "Targets" },
 ] as const;

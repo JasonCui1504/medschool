@@ -28,10 +28,14 @@ export async function captureData(settings: Settings): Promise<CaptureData> {
        COALESCE((SELECT MAX(h.id) FROM hour_logs h WHERE h.experience_id = e.id), 0) DESC, e.title COLLATE NOCASE`
   );
   const programs = await all<{ id: number; name: string }>("SELECT id, name FROM programs WHERE archived_at IS NULL ORDER BY priority, name COLLATE NOCASE");
+  const schools = settings.features.schools
+    ? await all<{ id: number; name: string }>("SELECT id, name FROM schools WHERE archived_at IS NULL ORDER BY name COLLATE NOCASE")
+    : [];
   const color = (e: { color: string; category: string }) => e.color || settings.categories.find((c) => c.key === e.category)?.color || "#8aa498";
   return {
     experiences: experiences.map((e) => ({ id: Number(e.id), title: String(e.title), color: color(e), status: String(e.status) })),
     programs: programs.map((p) => ({ id: Number(p.id), name: String(p.name) })),
+    schools: schools.map((p) => ({ id: Number(p.id), name: String(p.name) })),
     today: todayIn(settings),
   };
 }

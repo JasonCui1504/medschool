@@ -264,6 +264,7 @@ function GoTo({ onGo, onMode, navs }: { onGo: () => void; onMode: (m: Mode) => v
       ...(features.experiences ? [{ key: "p:amcas", label: "AMCAS sheet", hint: "Page", run: go("/experiences/amcas") }] : []),
       ...(features.experiences ? capture.experiences.map((e) => ({ key: `e:${e.id}`, label: e.title, hint: "Experience", run: go(`/experiences/${e.id}`) })) : []),
       ...(features.programs ? capture.programs.map((p) => ({ key: `r:${p.id}`, label: p.name, hint: "Program", run: go(`/programs/${p.id}`) })) : []),
+      ...(features.schools ? capture.schools.map((s) => ({ key: `s:${s.id}`, label: s.name, hint: "School", run: go(`/schools/${s.id}`) })) : []),
     ];
     const t = q.trim().toLowerCase();
     return t ? all.filter((i) => i.label.toLowerCase().includes(t)) : all;

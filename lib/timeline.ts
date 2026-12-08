@@ -1,6 +1,6 @@
 import "server-only";
 import { all } from "./db";
-import { FINAL_PROGRAM_STATUSES } from "./lists";
+import { FINAL_PROGRAM_STATUSES, FINAL_SCHOOL_STATUSES } from "./lists";
 import { daysBetween } from "./time";
 import type { Settings, TimelineItem, Urgency } from "./types";
 
@@ -62,6 +62,25 @@ export async function timelineItems(settings: Settings, today: string, opts: Opt
       checkable: false,
       href: `/programs/${p.id}`,
     });
+  }
+
+  if (settings.features.schools) {
+    const schools = await all<Record<string, unknown>>(
+      `SELECT id, name, status, primary_deadline, primary_submitted_on, secondary_received_on, secondary_due, secondary_submitted_on, interview_date, decision_date
+       FROM schools WHERE archived_at IS NULL AND status != 'not_applying'`
+    );
+    for (const sc of schools) {
+      const closed = FINAL_SCHOOL_STATUSES.includes(String(sc.status));
+      const base = { source: "school" as const, checkable: false, href: `/schools/${sc.id}` };
+      if (sc.primary_deadline)
+        add({ ...base, id: `school-primary:${sc.id}`, title: `${sc.name}: primary deadline`, date: String(sc.primary_deadline), done: closed || !!sc.primary_submitted_on });
+      if (sc.secondary_due)
+        add({ ...base, id: `school-secondary:${sc.id}`, title: `${sc.name}: secondary due`, date: String(sc.secondary_due), done: closed || !!sc.secondary_submitted_on });
+      if (sc.interview_date)
+        add({ ...base, id: `school-interview:${sc.id}`, title: `${sc.name}: interview`, date: String(sc.interview_date), done: closed || String(sc.interview_date) < today });
+      if (sc.decision_date)
+        add({ ...base, id: `school-decision:${sc.id}`, title: `${sc.name}: decision expected`, date: String(sc.decision_date), done: closed || String(sc.status) === "waitlisted" });
+    }
   }
 
   if (settings.submit_target) add({ id: "countdown:submit", source: "countdown", title: "Submit primary application (target)", date: settings.submit_target, done: false, checkable: false, href: "/settings#goals" });

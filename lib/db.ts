@@ -122,6 +122,52 @@ const SCHEMA = [
     ${TS}
   )`,
   `CREATE INDEX IF NOT EXISTS deadlines_date ON deadlines (date)`,
+  // Medical schools, entered by hand (look numbers up in MSAR / school sites; nothing is scraped).
+  `CREATE TABLE IF NOT EXISTS schools (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    degree TEXT NOT NULL DEFAULT 'MD',
+    city TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL DEFAULT '',
+    ownership TEXT NOT NULL DEFAULT '',
+    tier TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'researching',
+    applying INTEGER NOT NULL DEFAULT 0,
+    url TEXT NOT NULL DEFAULT '',
+    portal_url TEXT NOT NULL DEFAULT '',
+    median_gpa REAL,
+    median_mcat INTEGER,
+    class_size INTEGER,
+    acceptance_rate REAL,
+    in_state_pct REAL,
+    oos_friendly TEXT NOT NULL DEFAULT '',
+    tuition_in_state REAL,
+    tuition_out_state REAL,
+    cost_of_attendance REAL,
+    secondary_fee REAL,
+    casper INTEGER NOT NULL DEFAULT 0,
+    preview INTEGER NOT NULL DEFAULT 0,
+    letters_required TEXT NOT NULL DEFAULT '',
+    prereqs TEXT NOT NULL DEFAULT '',
+    interview_format TEXT NOT NULL DEFAULT '',
+    curriculum TEXT NOT NULL DEFAULT '',
+    grading TEXT NOT NULL DEFAULT '',
+    mission TEXT NOT NULL DEFAULT '',
+    why_us TEXT NOT NULL DEFAULT '',
+    pros TEXT NOT NULL DEFAULT '',
+    cons TEXT NOT NULL DEFAULT '',
+    contacts TEXT NOT NULL DEFAULT '',
+    primary_deadline TEXT,
+    primary_submitted_on TEXT,
+    secondary_received_on TEXT,
+    secondary_due TEXT,
+    secondary_submitted_on TEXT,
+    interview_date TEXT,
+    decision_date TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    archived_at TEXT,
+    ${TS}
+  )`,
   // Phase 2 (push reminders): created now so the data model is complete.
   `CREATE TABLE IF NOT EXISTS push_subscriptions (
     endpoint TEXT PRIMARY KEY,
@@ -141,7 +187,7 @@ const SCHEMA = [
 ];
 
 /** Tables holding your data, in an order that respects foreign keys (export/import). */
-export const DATA_TABLES = ["experiences", "hour_logs", "programs", "checklist_items", "deadlines", "notes", "settings"] as const;
+export const DATA_TABLES = ["experiences", "hour_logs", "programs", "checklist_items", "deadlines", "notes", "schools", "settings"] as const;
 
 let ready: Promise<Client> | null = null;
 

@@ -7,7 +7,7 @@ import { relDays, shortDate } from "@/lib/time";
 import type { TimelineItem } from "@/lib/types";
 import { api } from "../ui";
 
-const SOURCE_LABEL: Record<TimelineItem["source"], string> = { deadline: "Deadline", plan: "Plan", program: "Program", countdown: "Target" };
+const SOURCE_LABEL: Record<TimelineItem["source"], string> = { deadline: "Deadline", plan: "Plan", program: "Program", school: "School", countdown: "Target" };
 
 /** One timeline item: check-off (when it can be), date, title, source badge. */
 export default function TimelineRow({ item, today, compact }: { item: TimelineItem; today: string; compact?: boolean }) {

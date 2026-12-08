@@ -1,5 +1,6 @@
 import "server-only";
 import { bool, date, json, num, oneOf, str, strArray, text } from "./route";
+import { INTERVIEW_FORMATS, OOS_FRIENDLINESS, SCHOOL_DEGREES, SCHOOL_OWNERSHIP, SCHOOL_STATUSES, SCHOOL_TIERS } from "./lists";
 import { DEADLINE_KINDS, EXPERIENCE_STATUSES, NOTE_KINDS, PATIENT_CONTACT, PROGRAM_STATUSES, PROGRAM_TYPES, STRENGTHS, NOTE_USES } from "./lists";
 
 // Cleaners for each table's editable fields, used by create (all keys) and
@@ -101,6 +102,65 @@ export const DEADLINE_FIELDS: Record<string, Cleaner> = {
   remind: (v) => JSON.stringify((Array.isArray(v) ? v : [7, 1, 0]).map(Number).filter((x) => Number.isInteger(x) && x >= 0 && x <= 365)),
   link: (v) => text(v, 1000),
   notes: (v) => text(v, 5000),
+};
+
+const money = (v: unknown) => {
+  const n = num(v);
+  return n === null || n < 0 ? null : Math.round(n);
+};
+const range = (lo: number, hi: number, digits = 2) => (v: unknown) => {
+  const n = num(v);
+  return n === null || n < lo || n > hi ? null : Math.round(n * 10 ** digits) / 10 ** digits;
+};
+const optKey = <T extends readonly { key: string }[]>(l: T) => (v: unknown) => oneOf(v, ["", ...keys(l)], "");
+
+export const SCHOOL_FIELDS: Record<string, Cleaner> = {
+  name: (v) => text(v, 200),
+  degree: (v) => oneOf(v, keys(SCHOOL_DEGREES), "MD"),
+  city: (v) => text(v, 100),
+  state: (v) => text(v, 100),
+  ownership: optKey(SCHOOL_OWNERSHIP),
+  tier: optKey(SCHOOL_TIERS),
+  status: (v) => oneOf(v, keys(SCHOOL_STATUSES), "researching"),
+  applying: bool,
+  url: (v) => text(v, 1000),
+  portal_url: (v) => text(v, 1000),
+  median_gpa: range(0, 4.5),
+  median_mcat: (v) => {
+    const n = range(472, 528, 0)(v);
+    return n === null ? null : Math.round(n);
+  },
+  class_size: (v) => {
+    const n = range(1, 2000, 0)(v);
+    return n === null ? null : Math.round(n);
+  },
+  acceptance_rate: range(0, 100, 1),
+  in_state_pct: range(0, 100, 1),
+  oos_friendly: optKey(OOS_FRIENDLINESS),
+  tuition_in_state: money,
+  tuition_out_state: money,
+  cost_of_attendance: money,
+  secondary_fee: money,
+  casper: bool,
+  preview: bool,
+  letters_required: (v) => text(v, 2000),
+  prereqs: (v) => text(v, 5000),
+  interview_format: optKey(INTERVIEW_FORMATS),
+  curriculum: (v) => text(v, 2000),
+  grading: (v) => text(v, 500),
+  mission: (v) => text(v, 5000),
+  why_us: (v) => text(v, 5000),
+  pros: (v) => text(v, 5000),
+  cons: (v) => text(v, 5000),
+  contacts: (v) => text(v, 5000),
+  primary_deadline: date,
+  primary_submitted_on: date,
+  secondary_received_on: date,
+  secondary_due: date,
+  secondary_submitted_on: date,
+  interview_date: date,
+  decision_date: date,
+  notes: (v) => text(v, 50000),
 };
 
 /** Values for an INSERT from a body: every field, cleaned (missing ones get the cleaner's default). */

@@ -2,6 +2,7 @@ import "server-only";
 import { all, one } from "./db";
 import { GROUPS, type Category } from "./lists";
 import { addDays, daysBetween } from "./time";
+import type { School } from "./types";
 import type { ChecklistItem, Deadline, Experience, ExperienceRow, GroupTotal, HourLog, HoursGoal, Note, Program, ProgramRow } from "./types";
 
 // Reading rows into the shapes in lib/types.ts. Totals are always computed
@@ -140,4 +141,23 @@ export async function getProgram(id: number): Promise<Program | null> {
 
 export async function listDeadlines(): Promise<Deadline[]> {
   return (await all<Row>("SELECT * FROM deadlines WHERE archived_at IS NULL ORDER BY date, time")).map(toDeadline);
+}
+
+const SCHOOL_NUMS = ["median_gpa", "median_mcat", "class_size", "acceptance_rate", "in_state_pct", "tuition_in_state", "tuition_out_state", "cost_of_attendance", "secondary_fee"];
+const SCHOOL_DATES = ["primary_deadline", "primary_submitted_on", "secondary_received_on", "secondary_due", "secondary_submitted_on", "interview_date", "decision_date", "archived_at"];
+
+export function toSchool(r: Row): School {
+  const out = { ...r, id: Number(r.id), applying: !!Number(r.applying), casper: !!Number(r.casper), preview: !!Number(r.preview) } as Record<string, unknown>;
+  for (const k of SCHOOL_NUMS) out[k] = n(r[k]);
+  for (const k of SCHOOL_DATES) out[k] = s(r[k]);
+  return out as unknown as School;
+}
+
+export async function listSchools(opts: { archived?: boolean } = {}): Promise<School[]> {
+  return (await all<Row>(`SELECT * FROM schools WHERE archived_at IS ${opts.archived ? "NOT NULL" : "NULL"} ORDER BY name COLLATE NOCASE`)).map(toSchool);
+}
+
+export async function getSchool(id: number): Promise<School | null> {
+  const r = await one<Row>("SELECT * FROM schools WHERE id = ?", [id]);
+  return r ? toSchool(r) : null;
 }

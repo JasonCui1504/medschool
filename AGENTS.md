@@ -1,7 +1,7 @@
 # Premed HQ · medschool.jascui.com
 
 Single-user Next.js 16 app (React 19, Tailwind 4, libSQL/Turso) for med school application logistics.
-The full spec is `docs/premed-hq-spec.md`; Phase 0 and Phase 1 are built.
+The full spec is `docs/premed-hq-spec.md`; Phase 0 and Phase 1 are built, plus the Schools tab (list + per-school details and notes; no GPA calculator yet).
 
 ## This is NOT the Next.js you know
 

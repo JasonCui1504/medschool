@@ -21,6 +21,7 @@ export default function TabBar() {
   );
   const moreLinks = [
     features.programs && { href: "/programs", label: "Programs" },
+    features.schools && { href: "/schools", label: "Schools" },
     features.timeline && { href: "/timeline", label: "Timeline" },
     features.experiences && { href: "/experiences/amcas", label: "AMCAS sheet" },
     { href: "/settings", label: "Settings" },

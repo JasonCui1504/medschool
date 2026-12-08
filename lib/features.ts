@@ -11,7 +11,7 @@ export const FEATURES = [
   { id: "prompts", label: "Reflection prompts", desc: "A rotating reflection question in the Workshop and on the dashboard.", later: false },
   { id: "reflect_after_log", label: "Reflect after logging hours", desc: "After logging hours, ask “Anything stick with you today?”.", later: false },
   { id: "letters", label: "Letters", desc: "Letter writers and letter status.", later: true },
-  { id: "schools", label: "Schools", desc: "School list and GPA calculator.", later: true },
+  { id: "schools", label: "Schools", desc: "Medical schools you're considering, with stats, costs, dates and notes.", later: false },
   { id: "secondaries", label: "Secondaries", desc: "Secondary prompts and submission tracking.", later: true },
   { id: "interviews", label: "Interviews", desc: "Interview logistics and practice.", later: true },
 ] as const;

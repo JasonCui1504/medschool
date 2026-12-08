@@ -190,3 +190,54 @@ export const PROGRAM_TEMPLATES: { key: string; label: string; type: string; item
 export function label<T extends readonly { key: string; label: string }[]>(list: T, key: string | null | undefined): string {
   return list.find((x) => x.key === key)?.label ?? key ?? "";
 }
+
+export const SCHOOL_STATUSES = [
+  { key: "researching", label: "Researching", stage: "Considering" },
+  { key: "on_list", label: "On my list", stage: "Considering" },
+  { key: "primary_submitted", label: "Primary submitted", stage: "Applied" },
+  { key: "secondary_received", label: "Secondary received", stage: "Applied" },
+  { key: "secondary_submitted", label: "Secondary submitted", stage: "Applied" },
+  { key: "complete", label: "Application complete", stage: "Applied" },
+  { key: "interview_invite", label: "Interview invite", stage: "Interview" },
+  { key: "interviewed", label: "Interviewed", stage: "Interview" },
+  { key: "accepted", label: "Accepted", stage: "Decision" },
+  { key: "waitlisted", label: "Waitlisted", stage: "Decision" },
+  { key: "rejected", label: "Rejected", stage: "Decision" },
+  { key: "withdrawn", label: "Withdrawn", stage: "Decision" },
+  { key: "matriculating", label: "Matriculating", stage: "Decision" },
+  { key: "not_applying", label: "Not applying", stage: "Not applying" },
+] as const;
+export const SCHOOL_STAGES = ["Considering", "Applied", "Interview", "Decision", "Not applying"] as const;
+export const FINAL_SCHOOL_STATUSES = ["accepted", "rejected", "withdrawn", "matriculating", "not_applying"];
+
+export const SCHOOL_TIERS = [
+  { key: "reach", label: "Reach" },
+  { key: "target", label: "Target" },
+  { key: "likely", label: "Likely" },
+] as const;
+
+export const SCHOOL_DEGREES = [
+  { key: "MD", label: "MD" },
+  { key: "DO", label: "DO" },
+  { key: "MD/PhD", label: "MD/PhD" },
+] as const;
+
+export const SCHOOL_OWNERSHIP = [
+  { key: "public", label: "Public" },
+  { key: "private", label: "Private" },
+] as const;
+
+export const OOS_FRIENDLINESS = [
+  { key: "friendly", label: "OOS-friendly" },
+  { key: "neutral", label: "Neutral" },
+  { key: "unfriendly", label: "Favors in-state" },
+  { key: "in_state", label: "I'm in-state" },
+] as const;
+
+export const INTERVIEW_FORMATS = [
+  { key: "mmi", label: "MMI" },
+  { key: "traditional", label: "Traditional" },
+  { key: "mixed", label: "Mixed" },
+  { key: "virtual_mmi", label: "Virtual MMI" },
+  { key: "virtual", label: "Virtual traditional" },
+] as const;

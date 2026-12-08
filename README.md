@@ -24,6 +24,12 @@ libSQL/Turso, Vercel. The full spec is [`docs/premed-hq-spec.md`](docs/premed-hq
   competencies, themes, uses, strength and pin, and a competency coverage panel.
 - **Programs.** Grouped by stage; templates (post-bacc, summer research, scholarship, job) pre-fill a generic
   checklist you edit; checklist with due dates, links, reorder; status, fee, term, decision date, notes.
+- **Schools.** Medical schools you're considering, grouped Considering / Applied / Interview / Decision, with
+  search, tier and "applying only" filters, sorting, and totals (count, reach/target/likely, secondary fees). Each
+  school has degree, location, public/private, class size, median GPA/MCAT, acceptance rate, in-state %, OOS
+  friendliness, tuition (in/out-of-state), cost of attendance, secondary fee, CASPer/PREview, letters, prereqs,
+  interview format, curriculum, grading, mission, why-this-school, pros/cons, contacts, application dates (which show
+  on the Timeline and dashboard) and a general notes section that saves as you type.
 - **Timeline.** Every dated item (deadlines, program steps, decision dates, targets) grouped Overdue / This week /
   Next 30 days / Later / Done; check off, filter, add and edit deadlines.
 - **Settings.** Goals (cycle year, submit target, MCAT date, countdowns, hours goals), Features (on/off), Dashboard
@@ -34,7 +40,7 @@ libSQL/Turso, Vercel. The full spec is [`docs/premed-hq-spec.md`](docs/premed-hq
 Seeded: AMCAS experience categories, AAMC competencies, 30 reflection prompts. No fake sample data.
 
 **Not yet (later phases):** Letters, push reminders, weekly-hours chart, calendar view, cycle plan generator, idea
-board, Schools/GPA, Secondaries, Interviews.
+board, GPA calculator, Secondaries, Interviews.
 
 ## Run locally
 

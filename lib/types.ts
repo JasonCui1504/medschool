@@ -128,7 +128,7 @@ export type Urgency = "overdue" | "soon" | "week" | "later" | "done";
 export type TimelineItem = {
   /** Unique across sources, e.g. "deadline:3", "check:12", "decision:2", "countdown:submit". */
   id: string;
-  source: "deadline" | "plan" | "program" | "countdown";
+  source: "deadline" | "plan" | "program" | "school" | "countdown";
   title: string;
   date: string;
   time?: string | null;
@@ -146,5 +146,55 @@ export type GroupTotal = { group: GroupKey; label: string; hours: number; goal: 
 export type CaptureData = {
   experiences: { id: number; title: string; color: string; status: string }[];
   programs: { id: number; name: string }[];
+  schools: { id: number; name: string }[];
   today: string;
+};
+
+export type School = {
+  id: number;
+  name: string;
+  degree: string;
+  city: string;
+  state: string;
+  ownership: string;
+  tier: string;
+  status: string;
+  /** Whether it's on the final list you're applying to. */
+  applying: boolean;
+  url: string;
+  portal_url: string;
+  median_gpa: number | null;
+  median_mcat: number | null;
+  class_size: number | null;
+  /** Percent, e.g. 3.5. */
+  acceptance_rate: number | null;
+  /** Percent of matriculants who are in-state. */
+  in_state_pct: number | null;
+  oos_friendly: string;
+  tuition_in_state: number | null;
+  tuition_out_state: number | null;
+  cost_of_attendance: number | null;
+  secondary_fee: number | null;
+  casper: boolean;
+  preview: boolean;
+  letters_required: string;
+  prereqs: string;
+  interview_format: string;
+  curriculum: string;
+  grading: string;
+  mission: string;
+  why_us: string;
+  pros: string;
+  cons: string;
+  contacts: string;
+  primary_deadline: string | null;
+  primary_submitted_on: string | null;
+  secondary_received_on: string | null;
+  secondary_due: string | null;
+  secondary_submitted_on: string | null;
+  interview_date: string | null;
+  decision_date: string | null;
+  notes: string;
+  archived_at: string | null;
+  updated_at: string;
 };

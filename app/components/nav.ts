@@ -9,6 +9,7 @@ export function navLinks(f: Features): NavLink[] {
     f.experiences && { href: "/experiences", label: "Experiences" },
     f.workshop && { href: "/workshop", label: "Workshop" },
     f.programs && { href: "/programs", label: "Programs" },
+    f.schools && { href: "/schools", label: "Schools" },
     f.timeline && { href: "/timeline", label: "Timeline" },
   ];
   return links.filter((l): l is NavLink => !!l);
