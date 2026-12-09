@@ -1,51 +1,35 @@
 import "server-only";
-import { groupTotals, listExperiences, listNotes, listPrograms } from "./data";
-import { FINAL_PROGRAM_STATUSES } from "./lists";
-import { promptIndexFor } from "./prompts";
-import { addDays, daysBetween } from "./time";
+import { groupTotals, listExperiences, listSchools } from "./data";
+import { FINAL_SCHOOL_STATUSES } from "./lists";
+import { addDays } from "./time";
 import { timelineItems } from "./timeline";
-import type { GroupTotal, Note, ProgramRow, Settings, TimelineItem } from "./types";
+import type { ExperienceRow, GroupTotal, School, Settings, TimelineItem } from "./types";
+
+// The dashboard is three fixed sections: Timeline, Schools, Hours.
 
 export type DashData = {
   today: string;
-  /** Overdue, everything in the next 90 days, and every countdown target. */
-  upcoming: TimelineItem[];
+  /** Overdue items and everything in the next 60 days, not done. */
+  timeline: TimelineItem[];
+  /** Schools still in play (not decided, not "not applying"). */
+  schools: School[];
   totals: GroupTotal[];
-  notes: Note[];
-  programs: ProgramRow[];
-  /** Active experiences with no hours logged in 14+ days. */
-  stale: { id: number; title: string; days: number | null }[];
-  promptIndex: number;
-  layout: unknown;
-  phoneBoxes: string[];
-  locked: boolean;
+  /** Active experiences, most hours first. */
+  experiences: ExperienceRow[];
 };
 
 export async function dashboardData(settings: Settings, today: string): Promise<DashData> {
-  const [upcoming, totals, notes, programs, experiences] = await Promise.all([
-    timelineItems(settings, today, { from: today }),
+  const [timeline, schools, totals, experiences] = await Promise.all([
+    timelineItems(settings, today, { from: today, to: addDays(today, 60) }),
+    settings.features.schools ? listSchools() : Promise.resolve([]),
     groupTotals(settings.categories, settings.hours_goals, today),
-    listNotes(5),
-    listPrograms(),
     listExperiences(today),
   ]);
-  const stale = experiences
-    .filter((e) => e.status === "active")
-    .map((e) => ({ id: e.id, title: e.title, days: e.last_logged ? daysBetween(e.last_logged, today) : null, started: e.start_date }))
-    .filter((e) => (e.days === null ? !e.started || daysBetween(e.started, today) >= 14 : e.days >= 14))
-    .map(({ id, title, days }) => ({ id, title, days }));
-  // The next 90 days, plus countdown targets however far away they are.
-  const horizon = addDays(today, 90);
   return {
     today,
-    upcoming: upcoming.filter((i) => i.date <= horizon || i.source === "countdown"),
+    timeline,
+    schools: schools.filter((s) => !FINAL_SCHOOL_STATUSES.includes(s.status)),
     totals,
-    notes,
-    programs: programs.filter((p) => !FINAL_PROGRAM_STATUSES.includes(p.status)),
-    stale,
-    promptIndex: promptIndexFor(today),
-    layout: settings.grid_layout,
-    phoneBoxes: settings.phone_boxes,
-    locked: settings.lock_layout,
+    experiences: experiences.filter((e) => e.status === "active").sort((a, b) => b.total_hours - a.total_hours),
   };
 }

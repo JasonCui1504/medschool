@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DEADLINE_KINDS, NOTE_KINDS } from "@/lib/lists";
+import { DEADLINE_KINDS, NOTE_KINDS, PROGRAM_STATUSES } from "@/lib/lists";
+import type { ChecklistItem, Program } from "@/lib/types";
 import { addDays } from "@/lib/time";
 import { api, btnCls, chipCls, errMsg, ghostCls, inputCls, quietBtnCls } from "../ui";
 import { useApp } from "./AppConfig";
@@ -10,7 +12,7 @@ import LogHoursForm from "./LogHoursForm";
 import Modal from "./Modal";
 import { navLinks } from "./nav";
 
-type Mode = "hours" | "note" | "deadline" | "go";
+type Mode = "hours" | "note" | "program" | "deadline" | "go";
 
 /** Quick capture: "+ Log" in the header (and the phone's + button), ⌘K / Ctrl+K. */
 export default function QuickCapture() {
@@ -57,7 +59,8 @@ export default function QuickCapture() {
 
   const tabs: { m: Mode; label: string; on: boolean }[] = [
     { m: "hours", label: "Log hours", on: features.experiences },
-    { m: "note", label: "Note", on: features.workshop },
+    { m: "note", label: "Workshop", on: features.workshop },
+    { m: "program", label: "Program", on: features.programs },
     { m: "deadline", label: "Deadline", on: true },
     { m: "go", label: "Go to…", on: true },
   ];
@@ -96,7 +99,10 @@ export default function QuickCapture() {
             }}
           />
         ))}
-      {mode === "note" && <NoteForm presetExperience={preset.experience_id as number | undefined} onSaved={() => done("Saved to the Workshop.")} />}
+      {mode === "note" && (
+        <NoteForm presetExperience={preset.experience_id as number | undefined} presetKind={preset.kind as string | undefined} onSaved={() => done("Saved to the Workshop.")} />
+      )}
+      {mode === "program" && <ProgramProgress presetProgram={preset.program_id as number | undefined} />}
       {mode === "deadline" && <DeadlineForm presetProgram={preset.program_id as number | undefined} onSaved={() => done("Deadline added.")} />}
       {mode === "go" && <GoTo onGo={close} onMode={(m) => show(m)} navs={navLinks(features)} />}
     </Modal>
@@ -136,9 +142,9 @@ function ReflectAfterLog({ experienceId, date, onDone }: { experienceId: number;
   );
 }
 
-export function NoteForm({ presetExperience, onSaved }: { presetExperience?: number; onSaved: () => void }) {
+export function NoteForm({ presetExperience, presetKind, onSaved }: { presetExperience?: number; presetKind?: string; onSaved: () => void }) {
   const { capture } = useApp();
-  const [kind, setKind] = useState("reflection");
+  const [kind, setKind] = useState(presetKind ?? "reflection");
   const [body, setBody] = useState("");
   const [exp, setExp] = useState<number | "">(presetExperience ?? "");
   const [busy, setBusy] = useState(false);
@@ -258,6 +264,7 @@ function GoTo({ onGo, onMode, navs }: { onGo: () => void; onMode: (m: Mode) => v
     const all: Item[] = [
       ...(features.experiences ? [{ key: "a:hours", label: "Log hours", hint: "Action", run: () => onMode("hours") }] : []),
       ...(features.workshop ? [{ key: "a:note", label: "New note", hint: "Action", run: () => onMode("note") }] : []),
+      ...(features.programs ? [{ key: "a:program", label: "Log program progress", hint: "Action", run: () => onMode("program") }] : []),
       { key: "a:deadline", label: "New deadline", hint: "Action", run: () => onMode("deadline") },
       ...navs.map((n) => ({ key: `p:${n.href}`, label: n.label, hint: "Page", run: go(n.href) })),
       { key: "p:/settings", label: "Settings", hint: "Page", run: go("/settings") },
@@ -309,6 +316,135 @@ function GoTo({ onGo, onMode, navs }: { onGo: () => void; onMode: (m: Mode) => v
         ))}
         {!items.length && <p className="px-2 py-3 text-sm text-faint">Nothing matches.</p>}
       </div>
+    </div>
+  );
+}
+
+/** Program progress: pick a program, tick off steps, change its status, or jot a dated progress note. */
+function ProgramProgress({ presetProgram }: { presetProgram?: number }) {
+  const router = useRouter();
+  const { capture } = useApp();
+  const [pid, setPid] = useState<number | "">(presetProgram ?? capture.programs[0]?.id ?? "");
+  const [data, setData] = useState<{ program: Program; items: ChecklistItem[] } | null>(null);
+  const [note, setNote] = useState("");
+  const [msg, setMsg] = useState("");
+  const [error, setError] = useState("");
+
+  const load = useCallback(async (id: number) => {
+    try {
+      setData(await api<{ program: Program; items: ChecklistItem[] }>(`programs/${id}`));
+    } catch (err) {
+      setError(errMsg(err));
+    }
+  }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clear the old program while the new one loads
+    setData(null);
+    if (pid) load(pid);
+  }, [pid, load]);
+
+  if (!capture.programs.length) {
+    return (
+      <p className="text-sm text-faint">
+        No programs yet.{" "}
+        <Link href="/programs" className="text-accent hover:underline">
+          Add one
+        </Link>
+      </p>
+    );
+  }
+
+  async function act(fn: () => Promise<unknown>, message: string) {
+    setError("");
+    try {
+      await fn();
+      setMsg(message);
+      if (pid) await load(pid);
+      router.refresh();
+    } catch (err) {
+      setError(errMsg(err));
+    }
+  }
+
+  const open = data?.items.filter((i) => !i.done_at) ?? [];
+  const done = data?.items.filter((i) => i.done_at) ?? [];
+
+  return (
+    <div className="space-y-4">
+      <select value={pid} onChange={(e) => setPid(Number(e.target.value) || "")} className={`${inputCls} w-full py-2`} aria-label="Program">
+        {capture.programs.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
+          </option>
+        ))}
+      </select>
+      {data && (
+        <>
+          <label className="flex items-center gap-3 text-sm text-subtle">
+            Status
+            <select
+              value={data.program.status}
+              onChange={(e) => act(() => api(`programs/${data.program.id}`, "PATCH", { status: e.target.value }), "Status updated.")}
+              className={`${inputCls} flex-1 py-2`}
+            >
+              {PROGRAM_STATUSES.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div>
+            <p className="mb-1 text-xs text-faint">
+              Steps · {done.length}/{data.items.length} done
+            </p>
+            {open.length === 0 && <p className="py-2 text-sm text-faint">{data.items.length ? "Every step is done." : "No checklist steps yet."}</p>}
+            {open.map((i) => (
+              <button
+                key={i.id}
+                onClick={() => act(() => api(`checklist/${i.id}`, "PATCH", { done: true }), `Done: ${i.label}`)}
+                className="flex w-full items-center gap-3 border-b border-line py-3 text-left text-base text-prose last:border-0 active:bg-lift"
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-faint" />
+                <span className="min-w-0 flex-1">{i.label}</span>
+                {i.due_date && <span className={`text-xs ${i.due_date < capture.today ? "text-danger" : "text-faint"}`}>{i.due_date.slice(5).replace("-", "/")}</span>}
+              </button>
+            ))}
+            {done.length > 0 && (
+              <details className="mt-1">
+                <summary className="cursor-pointer py-1 text-xs text-faint">Done steps ({done.length})</summary>
+                {done.map((i) => (
+                  <button
+                    key={i.id}
+                    onClick={() => act(() => api(`checklist/${i.id}`, "PATCH", { done: false }), `Re-opened: ${i.label}`)}
+                    className="flex w-full items-center gap-3 py-2 text-left text-sm text-faint line-through"
+                  >
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-accent bg-accent-dim text-xs text-prose no-underline">✓</span>
+                    {i.label}
+                  </button>
+                ))}
+              </details>
+            )}
+          </div>
+          <div className="space-y-2">
+            <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Progress note (e.g. emailed the advisor, transcript requested)" className={`${inputCls} w-full`} />
+            <button
+              className={quietBtnCls}
+              disabled={!note.trim()}
+              onClick={() =>
+                act(async () => {
+                  await api(`programs/${data.program.id}`, "PATCH", { append_note: note, note_date: capture.today });
+                  setNote("");
+                }, "Note added to the program.")
+              }
+            >
+              Add note
+            </button>
+          </div>
+        </>
+      )}
+      {msg && <p className="text-sm text-accent">{msg}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
     </div>
   );
 }

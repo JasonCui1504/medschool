@@ -2,7 +2,6 @@ import "server-only";
 import { all, run } from "./db";
 import { cleanFeatures } from "./features";
 import { DEFAULT_CATEGORIES, DEFAULT_COMPETENCIES, DEFAULT_DEADLINE_CATEGORIES, DEFAULT_THEMES, GROUPS, type Category } from "./lists";
-import { DEFAULT_PHONE_BOXES, BOX_VIEWS } from "./boxes";
 import { isDate } from "./time";
 import type { Countdown, HoursGoal, Settings } from "./types";
 
@@ -10,15 +9,12 @@ import type { Countdown, HoursGoal, Settings } from "./types";
 
 export const DEFAULT_SETTINGS: Settings = {
   time_zone: process.env.DEFAULT_TIME_ZONE || "America/New_York",
-  grid_layout: null,
-  phone_boxes: DEFAULT_PHONE_BOXES,
   features: cleanFeatures({}),
   cycle_year: null,
   submit_target: null,
   mcat_date: null,
   countdowns: [],
   hours_goals: [],
-  lock_layout: false,
   categories: DEFAULT_CATEGORIES,
   competencies: DEFAULT_COMPETENCIES,
   themes: DEFAULT_THEMES,
@@ -82,10 +78,6 @@ export function cleanSetting<K extends keyof Settings>(key: K, v: unknown): Sett
         } catch {
           return undefined;
         }
-      case "grid_layout":
-        return v === null || Array.isArray(v) ? v : undefined;
-      case "phone_boxes":
-        return Array.isArray(v) ? v.filter((x) => BOX_VIEWS.some((b) => b.view === x)) : undefined;
       case "features":
         return cleanFeatures(v);
       case "cycle_year":
@@ -97,8 +89,6 @@ export function cleanSetting<K extends keyof Settings>(key: K, v: unknown): Sett
         return cleanCountdowns(v);
       case "hours_goals":
         return cleanGoals(v);
-      case "lock_layout":
-        return !!v;
       case "categories":
         return cleanCategories(v);
       case "competencies":

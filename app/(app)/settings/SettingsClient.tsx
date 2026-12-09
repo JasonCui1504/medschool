@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { BOX_VIEWS, boxLabel, DEFAULT_LAYOUT } from "@/lib/boxes";
 import { FEATURES } from "@/lib/features";
 import { GROUPS, type Category } from "@/lib/lists";
 import type { Countdown, HoursGoal, Settings } from "@/lib/types";
@@ -41,7 +40,7 @@ export default function SettingsClient({ settings }: { settings: Settings }) {
   return (
     <div className="space-y-6">
       <nav className="flex flex-wrap gap-3 text-xs text-faint">
-        {["Goals", "Features", "Dashboard", "Lists", "Data", "Account"].map((s) => (
+        {["Goals", "Features", "Lists", "Data", "Account"].map((s) => (
           <a key={s} href={`#${s.toLowerCase()}`} className="hover:text-prose">
             {s}
           </a>
@@ -49,7 +48,6 @@ export default function SettingsClient({ settings }: { settings: Settings }) {
       </nav>
       <Goals settings={settings} save={save} note={note} />
       <FeaturesSection settings={settings} save={save} note={note} />
-      <DashboardSection settings={settings} save={save} note={note} />
       <Lists settings={settings} save={save} note={note} />
       <Data />
       <Account settings={settings} save={save} note={note} />
@@ -153,7 +151,7 @@ function Goals({ settings, save, note }: SP) {
 
 function FeaturesSection({ settings, save, note }: SP) {
   return (
-    <Section id="features" title="Features" desc="Switching one off hides its tab and dashboard boxes. No data is deleted.">
+    <Section id="features" title="Features" desc="Switching one off hides its tab and its part of the dashboard. No data is deleted.">
       <div className="space-y-2.5">
         {FEATURES.map((f) => (
           <label key={f.id} className={`flex items-start gap-3 ${f.later ? "opacity-50" : "cursor-pointer"}`}>
@@ -175,75 +173,6 @@ function FeaturesSection({ settings, save, note }: SP) {
         ))}
       </div>
       <div className="mt-3">{note("features")}</div>
-    </Section>
-  );
-}
-
-function DashboardSection({ settings, save, note }: SP) {
-  const [phone, setPhone] = useState<string[]>(settings.phone_boxes);
-  const move = (i: number, d: number) => {
-    const next = [...phone];
-    const j = i + d;
-    if (j < 0 || j >= next.length) return;
-    [next[i], next[j]] = [next[j], next[i]];
-    setPhone(next);
-    save("dash", { phone_boxes: next });
-  };
-  return (
-    <Section id="dashboard" title="Dashboard" desc="Desktop: drag boxes by their title bar and resize from the edges. Phone: a list of boxes in the order below.">
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-sm text-subtle">
-          <input type="checkbox" checked={settings.lock_layout} onChange={(e) => save("dash", { lock_layout: e.target.checked })} className="accent-[var(--accent)]" />
-          Lock layout
-        </label>
-        <button className={quietBtnCls} onClick={() => confirm("Reset the desktop dashboard to the default layout?") && save("dash", { grid_layout: DEFAULT_LAYOUT })}>
-          Reset desktop layout
-        </button>
-        {note("dash")}
-      </div>
-      <p className={`${labelCls} mb-2`}>Phone boxes</p>
-      <ul className="mb-2 max-w-sm space-y-1">
-        {phone.map((v, i) => (
-          <li key={v} className="flex items-center gap-2 rounded border border-line px-3 py-1.5 text-sm text-prose">
-            <span className="flex-1">{boxLabel(v)}</span>
-            <button className={ghostCls} onClick={() => move(i, -1)} aria-label="Move up">
-              ▲
-            </button>
-            <button className={ghostCls} onClick={() => move(i, 1)} aria-label="Move down">
-              ▼
-            </button>
-            <button
-              className={dangerCls}
-              onClick={() => {
-                const next = phone.filter((x) => x !== v);
-                setPhone(next);
-                save("dash", { phone_boxes: next });
-              }}
-            >
-              ×
-            </button>
-          </li>
-        ))}
-      </ul>
-      {BOX_VIEWS.some((b) => !phone.includes(b.view)) && (
-        <select
-          value=""
-          onChange={(e) => {
-            if (!e.target.value) return;
-            const next = [...phone, e.target.value];
-            setPhone(next);
-            save("dash", { phone_boxes: next });
-          }}
-          className={`${inputCls} text-xs`}
-        >
-          <option value="">+ Add a phone box…</option>
-          {BOX_VIEWS.filter((b) => !phone.includes(b.view)).map((b) => (
-            <option key={b.view} value={b.view}>
-              {b.label}
-            </option>
-          ))}
-        </select>
-      )}
     </Section>
   );
 }
