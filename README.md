@@ -2,19 +2,19 @@
 
 A private, single-user web app for the logistics of applying to medical school: experiences and hours, reflections
 and essay ideas, programs (starting with the Harvard Extension School Premedical Program) and every deadline, on one
-customizable dashboard. Same stack and look as study.jascui.com and tasks.jascui.com: Next.js 16, Tailwind 4,
+simple dashboard. Same stack and look as study.jascui.com and tasks.jascui.com: Next.js 16, Tailwind 4,
 libSQL/Turso, Vercel. The full spec is [`docs/premed-hq-spec.md`](docs/premed-hq-spec.md).
 
 ## What's built (Phase 0 + Phase 1)
 
 - **Login.** Username + password (scrypt), 180-day signed session cookie. Every page and API route is behind it
   (`proxy.ts`). The first visit to `/login` offers "Create your account" with the setup code.
-- **Dashboard (`/`).** Desktop: a 24×16 snap grid — drag boxes by the title bar, resize from edges/corners, swap on
-  drop, push-aside with Undo, "+ Add box", "Reset layout", **Lock layout**; saved to your account. Boxes: Needs
-  attention, Coming up (14/30/90 days), Countdown (pick the target), Hours (goal bars + h/week needed), Quick log,
-  Recent notes, Reflection prompt, Programs. Phone: a vertical stack of boxes chosen in Settings → Dashboard.
+- **Dashboard (`/`).** Desktop: three columns, nothing to set up: **Timeline** (next 60 days plus anything
+  overdue), **Schools** (the ones still in play), **Hours** (goal bars and active experiences with a Log button).
+  Phone: big buttons to **Log hours**, add a **Workshop idea**, or record **Program progress** (tick off steps, change
+  status, add a dated note), then a short "Coming up" list.
 - **Quick capture.** "+ Log" in the header, the phone's + button, or ⌘K / Ctrl+K: log hours (then "Anything stick
-  with you today?" saves a reflection), new note, new deadline, or jump to any page/experience/program.
+  with you today?" saves a reflection), new note, program progress, new deadline, or jump to any page/experience/program.
 - **Experiences.** Grouped by Clinical / Shadowing / Volunteering / Research / Leadership / Other with totals and goal
   progress. Detail page with stats (total, this month, avg/week, projected at your submit target), editable hour log,
   **Add past hours** (backfill a date range by hours/week or a total, previewed first), linked notes. **AMCAS sheet**
@@ -32,8 +32,7 @@ libSQL/Turso, Vercel. The full spec is [`docs/premed-hq-spec.md`](docs/premed-hq
   on the Timeline and dashboard) and a general notes section that saves as you type.
 - **Timeline.** Every dated item (deadlines, program steps, decision dates, targets) grouped Overdue / This week /
   Next 30 days / Later / Done; check off, filter, add and edit deadlines.
-- **Settings.** Goals (cycle year, submit target, MCAT date, countdowns, hours goals), Features (on/off), Dashboard
-  (lock, reset, phone boxes), Lists (AMCAS categories, competencies, themes, deadline categories — all editable),
+- **Settings.** Goals (cycle year, submit target, MCAT date, countdowns, hours goals), Features (on/off), Lists (AMCAS categories, competencies, themes, deadline categories — all editable),
   Data (export everything as JSON, experiences/hours CSV, import into an empty database), Account (password, time zone).
 - Installable to the iPhone home screen (manifest + icons).
 

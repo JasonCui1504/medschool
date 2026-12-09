@@ -13,4 +13,4 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - `lib/db.ts` creates every table on first use. Settings are key → JSON in `settings` (`lib/settings.ts`).
 - `lib/timeline.ts` `timelineItems()` is the one source for dated items (dashboard, Timeline tab, later the cron).
 - Totals are always computed from `hour_logs`, never stored.
-- Reference repos for look and code: JasonCui1504/study (look, features) and JasonCui1504/tasks (grid, auth, push).
+- Reference repos for look and code: JasonCui1504/study (look, features) and JasonCui1504/tasks (auth, push).

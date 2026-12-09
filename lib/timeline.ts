@@ -6,7 +6,7 @@ import type { Settings, TimelineItem, Urgency } from "./types";
 
 // Every dated thing in the app in one shape: free-standing deadlines (and
 // cycle-plan items), program checklist items with due dates, program decision
-// dates and the countdown targets. The dashboard boxes and the Timeline tab
+// dates and the countdown targets. The dashboard and the Timeline tab
 // all read from here. (Letters join in Phase 2.)
 
 export function urgencyOf(date: string, done: boolean, today: string): Urgency {

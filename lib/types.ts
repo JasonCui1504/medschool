@@ -8,15 +8,12 @@ export type HoursGoal = { group: GroupKey; target_hours: number; by_date: string
 
 export type Settings = {
   time_zone: string;
-  grid_layout: unknown;
-  phone_boxes: string[];
   features: Features;
   cycle_year: number | null;
   submit_target: string | null;
   mcat_date: string | null;
   countdowns: Countdown[];
   hours_goals: HoursGoal[];
-  lock_layout: boolean;
   categories: Category[];
   competencies: string[];
   themes: string[];

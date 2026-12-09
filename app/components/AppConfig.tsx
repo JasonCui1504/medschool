@@ -27,6 +27,6 @@ export function useApp(): AppConfig {
 }
 
 /** Opens Quick capture on a given tab. */
-export function openCapture(mode: "hours" | "note" | "deadline" | "go" = "hours", preset?: Record<string, unknown>) {
+export function openCapture(mode: "hours" | "note" | "program" | "deadline" | "go" = "hours", preset?: Record<string, unknown>) {
   window.dispatchEvent(new CustomEvent("capture:open", { detail: { mode, preset } }));
 }
