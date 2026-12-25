@@ -4,6 +4,7 @@
 // to later build phases and stay off (and can't be turned on) until built.
 
 export const FEATURES = [
+  { id: "path", label: "Path", desc: "MCAT, clinical hours, stories, schools and deadlines checked against your submit date.", later: false },
   { id: "experiences", label: "Experiences", desc: "Activities and the hours log.", later: false },
   { id: "workshop", label: "Workshop", desc: "Reflections, notes and essay ideas.", later: false },
   { id: "programs", label: "Programs", desc: "Anything you apply to, with checklists.", later: false },

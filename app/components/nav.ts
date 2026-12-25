@@ -6,6 +6,7 @@ export type NavLink = { href: string; label: string };
 export function navLinks(f: Features): NavLink[] {
   const links: (NavLink | false)[] = [
     { href: "/", label: "Dashboard" },
+    f.path && { href: "/path", label: "Path" },
     f.experiences && { href: "/experiences", label: "Experiences" },
     f.workshop && { href: "/workshop", label: "Workshop" },
     f.programs && { href: "/programs", label: "Programs" },

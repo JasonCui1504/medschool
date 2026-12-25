@@ -5,6 +5,16 @@ import type { Category, GroupKey } from "./lists";
 export type Link = { label: string; url: string };
 export type Countdown = { label: string; date: string };
 export type HoursGoal = { group: GroupKey; target_hours: number; by_date: string | null };
+export type McatScore = { date: string; score: number; label: string };
+/** Targets and MCAT scores for the Path tab. */
+export type PathPlan = {
+  mcat_goal: number | null;
+  /** The real score, once it's back. */
+  mcat_score: number | null;
+  mcat_practice: McatScore[];
+  stories_goal: number;
+  schools_goal: number;
+};
 
 export type Settings = {
   time_zone: string;
@@ -14,6 +24,7 @@ export type Settings = {
   mcat_date: string | null;
   countdowns: Countdown[];
   hours_goals: HoursGoal[];
+  path: PathPlan;
   categories: Category[];
   competencies: string[];
   themes: string[];
