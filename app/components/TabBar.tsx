@@ -20,6 +20,7 @@ export default function TabBar() {
     </Link>
   );
   const moreLinks = [
+    features.path && { href: "/path", label: "Path" },
     features.programs && { href: "/programs", label: "Programs" },
     features.schools && { href: "/schools", label: "Schools" },
     features.timeline && { href: "/timeline", label: "Timeline" },

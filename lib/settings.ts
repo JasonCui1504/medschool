@@ -3,7 +3,7 @@ import { all, run } from "./db";
 import { cleanFeatures } from "./features";
 import { DEFAULT_CATEGORIES, DEFAULT_COMPETENCIES, DEFAULT_DEADLINE_CATEGORIES, DEFAULT_THEMES, GROUPS, type Category } from "./lists";
 import { isDate } from "./time";
-import type { Countdown, HoursGoal, Settings } from "./types";
+import type { Countdown, HoursGoal, McatScore, PathPlan, Settings } from "./types";
 
 // Settings are stored one JSON value per key, so adding a setting never needs a migration.
 
@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mcat_date: null,
   countdowns: [],
   hours_goals: [],
+  path: { mcat_goal: 510, mcat_score: null, mcat_practice: [], stories_goal: 15, schools_goal: 20 },
   categories: DEFAULT_CATEGORIES,
   competencies: DEFAULT_COMPETENCIES,
   themes: DEFAULT_THEMES,
@@ -66,6 +67,27 @@ function cleanCountdowns(v: unknown): Countdown[] {
     .map((c) => ({ label: (c.label as string).trim(), date: c.date as string }));
 }
 
+const mcat = (v: unknown) => (Number.isInteger(Number(v)) && Number(v) >= 472 && Number(v) <= 528 ? Number(v) : null);
+const count = (v: unknown, d: number) => (Number.isInteger(Number(v)) && Number(v) > 0 && Number(v) <= 200 ? Number(v) : d);
+
+function cleanPath(v: unknown): PathPlan {
+  const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+  const practice: McatScore[] = Array.isArray(o.mcat_practice)
+    ? o.mcat_practice
+        .map((p) => p as Record<string, unknown>)
+        .filter((p) => p && isDate(p.date) && mcat(p.score) !== null)
+        .map((p) => ({ date: p.date as string, score: mcat(p.score)!, label: typeof p.label === "string" ? p.label.trim().slice(0, 80) : "" }))
+        .sort((a, b) => a.date.localeCompare(b.date))
+    : [];
+  return {
+    mcat_goal: o.mcat_goal === null ? null : (mcat(o.mcat_goal) ?? 510),
+    mcat_score: mcat(o.mcat_score),
+    mcat_practice: practice,
+    stories_goal: count(o.stories_goal, 15),
+    schools_goal: count(o.schools_goal, 20),
+  };
+}
+
 /** Validates one setting; returns undefined for an unknown key or bad value. */
 export function cleanSetting<K extends keyof Settings>(key: K, v: unknown): Settings[K] | undefined {
   const out = ((): unknown => {
@@ -89,6 +111,8 @@ export function cleanSetting<K extends keyof Settings>(key: K, v: unknown): Sett
         return cleanCountdowns(v);
       case "hours_goals":
         return cleanGoals(v);
+      case "path":
+        return cleanPath(v);
       case "categories":
         return cleanCategories(v);
       case "competencies":
