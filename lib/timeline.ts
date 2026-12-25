@@ -1,6 +1,7 @@
 import "server-only";
 import { all } from "./db";
 import { FINAL_PROGRAM_STATUSES, FINAL_SCHOOL_STATUSES } from "./lists";
+import { studySummary } from "./study";
 import { daysBetween } from "./time";
 import type { Settings, TimelineItem, Urgency } from "./types";
 
@@ -84,7 +85,9 @@ export async function timelineItems(settings: Settings, today: string, opts: Opt
   }
 
   if (settings.submit_target) add({ id: "countdown:submit", source: "countdown", title: "Submit primary application (target)", date: settings.submit_target, done: false, checkable: false, href: "/settings#goals" });
-  if (settings.mcat_date) add({ id: "countdown:mcat", source: "countdown", title: "MCAT", date: settings.mcat_date, done: false, checkable: false, href: "/settings#goals" });
+  // The MCAT date comes from Study when the link is set up.
+  const mcatDate = (await studySummary(today))?.examDate ?? settings.mcat_date;
+  if (mcatDate) add({ id: "countdown:mcat", source: "countdown", title: "MCAT", date: mcatDate, done: false, checkable: false, href: "/path#mcat" });
   settings.countdowns.forEach((c, i) => add({ id: `countdown:${i}`, source: "countdown", title: c.label, date: c.date, done: false, checkable: false, href: "/settings#goals" }));
 
   // Countdown targets that have passed aren't "overdue"; they just drop off.

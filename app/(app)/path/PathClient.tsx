@@ -60,7 +60,15 @@ export default function PathClient({ data, settings }: { data: PathData; setting
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {data.tracks.map((t) => (
-          <TrackCard key={t.key} t={t} extra={t.key === "stories" && data.missingCompetencies.length ? `Missing: ${data.missingCompetencies.slice(0, 3).join(", ")}${data.missingCompetencies.length > 3 ? ` and ${data.missingCompetencies.length - 3} more` : ""}` : null} />
+          <TrackCard
+            key={t.key}
+            t={t}
+            extra={
+              t.key === "stories" && data.missingCompetencies.length
+                ? `Missing: ${data.missingCompetencies.slice(0, 3).join(", ")}${data.missingCompetencies.length > 3 ? ` and ${data.missingCompetencies.length - 3} more` : ""}`
+                : null
+            }
+          />
         ))}
       </div>
 
@@ -80,11 +88,15 @@ export default function PathClient({ data, settings }: { data: PathData; setting
               Timeline →
             </Link>
           </div>
-          {data.upcoming.length ? data.upcoming.slice(0, 10).map((it) => <TimelineRow key={it.id} item={it} today={data.today} />) : <p className="text-sm text-faint">Nothing due.</p>}
+          {data.upcoming.length ? (
+            data.upcoming.slice(0, 10).map((it) => <TimelineRow key={it.id} item={it} today={data.today} />)
+          ) : (
+            <p className="text-sm text-faint">Nothing due.</p>
+          )}
         </section>
       </div>
 
-      <McatPanel settings={settings} />
+      <McatPanel settings={settings} study={data.study} />
       <Targets settings={settings} submit={data.submit} />
     </div>
   );
@@ -150,7 +162,9 @@ function useSave() {
   return { busy, msg, save };
 }
 
-function McatPanel({ settings }: { settings: Settings }) {
+function McatPanel({ settings, study }: { settings: Settings; study: PathData["study"] }) {
+  const linked = study?.summary ?? null;
+  const fromStudy = { date: !!linked?.examDate, exams: !!linked?.exams.length };
   const plan = settings.path;
   const { busy, msg, save } = useSave();
   const [date, setDate] = useState(settings.mcat_date ?? "");
@@ -160,52 +174,115 @@ function McatPanel({ settings }: { settings: Settings }) {
 
   return (
     <section id="mcat" className={`${panelCls} scroll-mt-20`}>
-      <h2 className={`${labelCls} mb-3`}>MCAT</h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className={labelCls}>MCAT</h2>
+        {study &&
+          (study.ok ? (
+            <a href={study.url} target="_blank" rel="noreferrer" className="text-xs text-accent hover:text-prose">
+              Linked to Study ↗
+            </a>
+          ) : (
+            <span className="text-xs text-warn">Couldn&apos;t reach Study right now, so this shows what&apos;s typed here.</span>
+          ))}
+      </div>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-xs text-faint">
-          Test date
-          <input type="date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} />
-        </label>
+        {fromStudy.date ? (
+          <div className="flex flex-col gap-1 text-xs text-faint">
+            Test date (from Study)
+            <span className="py-1.5 text-sm text-prose">{niceDate(linked!.examDate)}</span>
+          </div>
+        ) : (
+          <label className="flex flex-col gap-1 text-xs text-faint">
+            Test date
+            <input type="date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} />
+          </label>
+        )}
         <label className="flex flex-col gap-1 text-xs text-faint">
           Real score (once it&apos;s back)
           <input type="number" min={472} max={528} className={`${inputCls} w-28`} value={score} onChange={(e) => setScore(e.target.value)} placeholder="—" />
         </label>
-        <button className={btnCls} disabled={busy} onClick={() => save({ mcat_date: date || null, ...setPath({ mcat_score: score ? Number(score) : null }) })}>
+        <button
+          className={btnCls}
+          disabled={busy}
+          onClick={() => save({ ...(fromStudy.date ? {} : { mcat_date: date || null }), ...setPath({ mcat_score: score ? Number(score) : null }) })}
+        >
           Save
         </button>
         {msg && <span className="text-xs text-faint">{msg}</span>}
       </div>
 
-      <h3 className="mt-5 mb-2 text-sm text-subtle">Practice tests</h3>
-      {plan.mcat_practice.length > 0 && (
-        <ul className="mb-3 space-y-1">
-          {plan.mcat_practice.map((x, i) => (
-            <li key={i} className="flex items-center gap-3 text-sm">
-              <span className="w-16 text-xs text-faint">{shortDate(x.date)}</span>
-              <span className="w-12 text-prose">{x.score}</span>
-              <span className="min-w-0 flex-1 truncate text-subtle">{x.label}</span>
-              <button className={dangerCls} onClick={() => save(setPath({ mcat_practice: plan.mcat_practice.filter((_, j) => j !== i) }), "Removed.")}>
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
+      {fromStudy.exams ? (
+        <>
+          <h3 className="mt-5 mb-2 text-sm text-subtle">Full-lengths (from Study)</h3>
+          <ul className="space-y-1">
+            {linked!.exams.map((x, i) => (
+              <li key={i} className="flex items-center gap-3 text-sm">
+                <span className="w-16 text-xs text-faint">{shortDate(x.date)}</span>
+                <span className="w-12 text-prose">{x.total}</span>
+                <span className="hidden w-40 text-xs text-faint sm:inline">
+                  {x.cp} · {x.cars} · {x.bb} · {x.ps}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-subtle">{x.name}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-faint">Log new full-lengths in Study; they show up here within a few minutes.</p>
+        </>
+      ) : (
+        <>
+          <h3 className="mt-5 mb-2 text-sm text-subtle">Practice tests</h3>
+          {plan.mcat_practice.length > 0 && (
+            <ul className="mb-3 space-y-1">
+              {plan.mcat_practice.map((x, i) => (
+                <li key={i} className="flex items-center gap-3 text-sm">
+                  <span className="w-16 text-xs text-faint">{shortDate(x.date)}</span>
+                  <span className="w-12 text-prose">{x.score}</span>
+                  <span className="min-w-0 flex-1 truncate text-subtle">{x.label}</span>
+                  <button className={dangerCls} onClick={() => save(setPath({ mcat_practice: plan.mcat_practice.filter((_, j) => j !== i) }), "Removed.")}>
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form
+            className="flex flex-wrap items-end gap-2"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!p.date || !p.score) return;
+              if (
+                await save(
+                  setPath({ mcat_practice: [...plan.mcat_practice, { date: p.date, score: Number(p.score), label: p.label }] }),
+                  "Practice score added.",
+                )
+              )
+                setP({ date: "", score: "", label: "" });
+            }}
+          >
+            <input type="date" className={inputCls} value={p.date} onChange={(e) => setP({ ...p, date: e.target.value })} aria-label="Practice test date" />
+            <input
+              type="number"
+              min={472}
+              max={528}
+              className={`${inputCls} w-24`}
+              value={p.score}
+              onChange={(e) => setP({ ...p, score: e.target.value })}
+              placeholder="Score"
+              aria-label="Practice score"
+            />
+            <input
+              className={`${inputCls} min-w-0 flex-1`}
+              value={p.label}
+              onChange={(e) => setP({ ...p, label: e.target.value })}
+              placeholder="Which test (e.g. AAMC FL 1)"
+              aria-label="Which practice test"
+            />
+            <button className={quietBtnCls} disabled={busy || !p.date || !p.score}>
+              Add
+            </button>
+          </form>
+        </>
       )}
-      <form
-        className="flex flex-wrap items-end gap-2"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!p.date || !p.score) return;
-          if (await save(setPath({ mcat_practice: [...plan.mcat_practice, { date: p.date, score: Number(p.score), label: p.label }] }), "Practice score added.")) setP({ date: "", score: "", label: "" });
-        }}
-      >
-        <input type="date" className={inputCls} value={p.date} onChange={(e) => setP({ ...p, date: e.target.value })} aria-label="Practice test date" />
-        <input type="number" min={472} max={528} className={`${inputCls} w-24`} value={p.score} onChange={(e) => setP({ ...p, score: e.target.value })} placeholder="Score" aria-label="Practice score" />
-        <input className={`${inputCls} min-w-0 flex-1`} value={p.label} onChange={(e) => setP({ ...p, label: e.target.value })} placeholder="Which test (e.g. AAMC FL 1)" aria-label="Which practice test" />
-        <button className={quietBtnCls} disabled={busy || !p.date || !p.score}>
-          Add
-        </button>
-      </form>
     </section>
   );
 }
@@ -245,11 +322,21 @@ function Targets({ settings, submit }: { settings: Settings; submit: string }) {
           disabled={busy}
           onClick={() => {
             const goals: HoursGoal[] = settings.hours_goals.filter((g) => g.group !== "clinical");
-            if (Number(f.clinical) > 0) goals.push({ group: "clinical", target_hours: Number(f.clinical), by_date: clinical?.by_date && clinical.by_date !== settings.submit_target ? clinical.by_date : f.submit || null });
+            if (Number(f.clinical) > 0)
+              goals.push({
+                group: "clinical",
+                target_hours: Number(f.clinical),
+                by_date: clinical?.by_date && clinical.by_date !== settings.submit_target ? clinical.by_date : f.submit || null,
+              });
             save({
               submit_target: f.submit || null,
               hours_goals: goals,
-              path: { ...plan, mcat_goal: f.mcat ? Number(f.mcat) : null, stories_goal: Number(f.stories) || plan.stories_goal, schools_goal: Number(f.schools) || plan.schools_goal },
+              path: {
+                ...plan,
+                mcat_goal: f.mcat ? Number(f.mcat) : null,
+                stories_goal: Number(f.stories) || plan.stories_goal,
+                schools_goal: Number(f.schools) || plan.schools_goal,
+              },
             });
           }}
         >
@@ -257,7 +344,11 @@ function Targets({ settings, submit }: { settings: Settings; submit: string }) {
         </button>
         {msg && <span className="text-xs text-faint">{msg}</span>}
         <span className="text-xs text-faint">
-          Clinical goal is due at your submit date{clinical?.by_date && clinical.by_date !== settings.submit_target ? ` (yours: ${fmtHours(clinical.target_hours)} h by ${niceDate(clinical.by_date)}, set in Settings)` : ""}.
+          Clinical goal is due at your submit date
+          {clinical?.by_date && clinical.by_date !== settings.submit_target
+            ? ` (yours: ${fmtHours(clinical.target_hours)} h by ${niceDate(clinical.by_date)}, set in Settings)`
+            : ""}
+          .
         </span>
       </div>
     </section>
