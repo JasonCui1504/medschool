@@ -17,7 +17,11 @@ libSQL/Turso, Vercel. The full spec is [`docs/premed-hq-spec.md`](docs/premed-hq
   MCAT (test date, practice scores, real score, goal), clinical hours (pace over the last 30 days vs. the pace
   needed), stories (Workshop reflections, Strong count, competencies covered), school list (count, tier mix,
   marked Applying) and deadlines (overdue, next 60 days). Each part shows On track / Behind / Not started and the
-  next step, plus a dated roadmap of checkpoints. Targets are editable on the page.
+  next step, plus a dated roadmap of checkpoints. Targets are editable on the page. **Linked to Study**
+  (optional, `PREMED_STUDY_DATABASE_URL` with a read-only token): the MCAT test date, full-lengths, projected score
+  and weekly study hours come from study.jascui.com instead of being typed in (`lib/study.ts`).
+- **Backups.** Weekly automatic backup of Premed HQ and Study to a private GitHub repo, plus Turso's own restore and
+  manual export: see [`docs/backups.md`](docs/backups.md) (`scripts/backup.mjs`).
 - **Quick capture.** "+ Log" in the header, the phone's + button, or ⌘K / Ctrl+K: log hours (then "Anything stick
   with you today?" saves a reflection), new note, program progress, new deadline, or jump to any page/experience/program.
 - **Experiences.** Grouped by Clinical / Shadowing / Volunteering / Research / Leadership / Other with totals and goal

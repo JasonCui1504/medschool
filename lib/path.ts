@@ -3,6 +3,7 @@ import { all } from "./db";
 import { groupTotals, listNotes, listSchools } from "./data";
 import { FINAL_SCHOOL_STATUSES } from "./lists";
 import { addDays, addMonths, daysBetween, fmtHours, niceDate } from "./time";
+import { STUDY_SITE, studySummary, type StudySummary } from "./study";
 import { timelineItems } from "./timeline";
 import type { Settings, TimelineItem } from "./types";
 
@@ -41,6 +42,8 @@ export type PathData = {
   upcoming: TimelineItem[];
   missingCompetencies: string[];
   clinicalIsDefault: boolean;
+  /** Set when the Study link is configured; ok is false when Study couldn't be reached. */
+  study: { ok: boolean; url: string; summary: StudySummary | null } | null;
 };
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -57,7 +60,7 @@ export async function pathData(settings: Settings, today: string): Promise<PathD
   const weeksLeft = Math.max(0, daysBetween(today, submit) / 7);
   const groupOf = (cat: string) => settings.categories.find((c) => c.key === cat)?.group ?? "other";
 
-  const [totals, notes, schools, upcoming, recent] = await Promise.all([
+  const [totals, notes, schools, upcoming, recent, study] = await Promise.all([
     groupTotals(settings.categories, settings.hours_goals, today),
     listNotes(),
     listSchools(),
@@ -65,49 +68,82 @@ export async function pathData(settings: Settings, today: string): Promise<PathD
     all<{ category: string; hours: number }>(
       `SELECT e.category, SUM(h.hours) AS hours FROM hour_logs h JOIN experiences e ON e.id = h.experience_id
        WHERE e.archived_at IS NULL AND h.date > ? AND h.date <= ? GROUP BY e.category`,
-      [addDays(today, -30), today]
+      [addDays(today, -30), today],
     ),
+    studySummary(today),
   ]);
 
   // ── MCAT ────────────────────────────────────────────────
+  // With the Study link, the test date and full-lengths come from Study.
+  const testDate = study?.examDate ?? settings.mcat_date;
+  const practice = study?.exams.length ? study.exams.map((e) => ({ date: e.date, score: e.total, label: e.name })) : plan.mcat_practice;
+  const proj = study?.projection ?? null;
   const latestBy = addDays(submit, -35); // scores take about a month to come back
-  const lastPractice = plan.mcat_practice.at(-1) ?? null;
+  const lastPractice = practice.at(-1) ?? null;
   const goal = plan.mcat_goal;
-  const mcat: Track = { key: "mcat", title: "MCAT", href: "/path#mcat", status: "todo", headline: "", sub: "", next: "", milestones: [], progress: null, lines: [] };
+  // What to compare with the goal: Study's projection, else the latest practice score.
+  const expected = proj?.projected ?? lastPractice?.score ?? null;
+  const mcat: Track = {
+    key: "mcat",
+    title: "MCAT",
+    href: "/path#mcat",
+    status: "todo",
+    headline: "",
+    sub: "",
+    next: "",
+    milestones: [],
+    progress: null,
+    lines: [],
+  };
   if (plan.mcat_score !== null) {
     mcat.headline = `Scored ${plan.mcat_score}`;
     mcat.sub = goal ? `Goal ${goal}` : "Score is in";
     mcat.status = !goal || plan.mcat_score >= goal ? "done" : "behind";
     mcat.next = mcat.status === "done" ? "Done. Nothing left here." : "Below your goal: decide whether to retake, and check it against your schools' medians.";
-  } else if (!settings.mcat_date) {
+  } else if (!testDate) {
     mcat.headline = "No test date";
     mcat.sub = goal ? `Goal ${goal}` : "";
     mcat.next = `Pick a test date on or before ${niceDate(latestBy)} so your score is back before you submit.`;
   } else {
-    const d = settings.mcat_date;
+    const d = testDate;
     mcat.headline = d < today ? "Waiting on score" : `Test ${niceDate(d)}`;
     mcat.sub = d < today ? `Took it ${niceDate(d)}` : `in ${Math.ceil(daysBetween(today, d) / 7)} weeks${goal ? ` · goal ${goal}` : ""}`;
     const late = d > latestBy;
-    const gap = goal && lastPractice ? goal - lastPractice.score : 0;
+    const gap = goal && expected !== null ? goal - expected : 0;
     const close = d >= today && daysBetween(today, d) <= 56;
     if (late) {
       mcat.status = "behind";
       mcat.next = `Scores take about a month. Move the test to ${niceDate(latestBy)} or earlier, or push your submit date back.`;
     } else if (close && gap > 3) {
       mcat.status = "behind";
-      mcat.next = `Latest practice is ${gap} points under your goal with the test under 8 weeks away. Consider moving the date.`;
+      mcat.next = `${proj ? "Projected score" : "Latest practice"} is ${gap} points under your goal with the test under 8 weeks away. Consider moving the date.`;
     } else {
       mcat.status = "on_track";
-      mcat.next = d < today ? "Add your score here when it's released." : lastPractice ? "Keep logging practice tests." : "Log practice test scores as you take them.";
+      mcat.next =
+        d < today
+          ? "Add your score here when it's released."
+          : study
+            ? "Keep logging full-lengths in Study."
+            : lastPractice
+              ? "Keep logging practice tests."
+              : "Log practice test scores as you take them.";
     }
   }
   mcat.milestones = [
-    { label: "Test date picked", date: addMonths(submit, -12), met: !!settings.mcat_date || plan.mcat_score !== null },
-    { label: "Test taken (score back before you submit)", date: latestBy, met: plan.mcat_score !== null || (!!settings.mcat_date && settings.mcat_date < today) },
+    { label: "Test date picked", date: addMonths(submit, -12), met: !!testDate || plan.mcat_score !== null },
+    { label: "Test taken (score back before you submit)", date: latestBy, met: plan.mcat_score !== null || (!!testDate && testDate < today) },
   ];
-  if (lastPractice) mcat.lines.push(`Latest practice: ${lastPractice.score}${lastPractice.label ? ` (${lastPractice.label})` : ""} on ${niceDate(lastPractice.date)}`);
-  if (goal && lastPractice && plan.mcat_score === null) mcat.lines.push(lastPractice.score >= goal ? "Practice is at or above your goal" : `${goal - lastPractice.score} points to your goal`);
-  if (goal && lastPractice) mcat.progress = Math.max(0, Math.min(1, (lastPractice.score - 472) / (goal - 472)));
+  if (proj && plan.mcat_score === null)
+    mcat.lines.push(`Projected ${proj.projected} (${proj.low}–${proj.high}) from ${proj.exams} full-length${proj.exams === 1 ? "" : "s"}`);
+  if (lastPractice)
+    mcat.lines.push(
+      `Latest ${study?.exams.length ? "full-length" : "practice"}: ${lastPractice.score}${lastPractice.label ? ` (${lastPractice.label})` : ""} on ${niceDate(lastPractice.date)}`,
+    );
+  if (goal && expected !== null && plan.mcat_score === null)
+    mcat.lines.push(expected >= goal ? `${proj ? "Projection" : "Practice"} is at or above your goal` : `${goal - expected} points to your goal`);
+  if (study)
+    mcat.lines.push(`Studied ${fmtHours(round1(study.minutes7 / 60))} h this week · ${fmtHours(round1(study.minutes28 / 60 / 4))} h/week over 4 weeks`);
+  if (goal && expected !== null) mcat.progress = Math.max(0, Math.min(1, (expected - 472) / (goal - 472)));
 
   // ── Clinical hours ──────────────────────────────────────
   const clinicalTotal = totals.find((t) => t.group === "clinical")!;
@@ -134,11 +170,18 @@ export async function pathData(settings: Settings, today: string): Promise<PathD
       { label: `Three quarters (${fmtHours((target * 3) / 4)} h)`, date: addMonths(by, -4), met: hours >= (target * 3) / 4 },
       { label: `Goal (${fmtHours(target)} h)`, date: by, met: hours >= target },
     ],
-    lines: [`Last 30 days: ${fmtHours(round1(pace))} h/week`, `Needed: ${Number.isFinite(needed) ? fmtHours(Math.ceil(needed * 4) / 4) : "—"} h/week`, `At this pace: ≈ ${fmtHours(Math.round(projected))} h by ${niceDate(by, { month: "short", year: "numeric" })}`],
+    lines: [
+      `Last 30 days: ${fmtHours(round1(pace))} h/week`,
+      `Needed: ${Number.isFinite(needed) ? fmtHours(Math.ceil(needed * 4) / 4) : "—"} h/week`,
+      `At this pace: ≈ ${fmtHours(Math.round(projected))} h by ${niceDate(by, { month: "short", year: "numeric" })}`,
+    ],
   };
   if (clinical.status === "done") clinical.next = "Goal reached. Keep going if you can; consistency matters.";
   else if (clinical.status === "todo") clinical.next = "Log your first clinical hours (or add past hours to an experience).";
-  else if (clinical.status === "behind") clinical.next = Number.isFinite(needed) ? `Pick up about ${fmtHours(Math.ceil((needed - pace) * 4) / 4)} more h/week to hit ${fmtHours(target)} h.` : "Your goal date has passed: set a new one.";
+  else if (clinical.status === "behind")
+    clinical.next = Number.isFinite(needed)
+      ? `Pick up about ${fmtHours(Math.ceil((needed - pace) * 4) / 4)} more h/week to hit ${fmtHours(target)} h.`
+      : "Your goal date has passed: set a new one.";
   else clinical.next = "Keep this pace.";
   if (clinical.status !== "done" && clinical.status !== "todo" && fromMilestones(clinical.milestones, today) === "behind" && pace >= needed) {
     clinical.lines.push("Behind on the checkpoints, but your current pace catches up.");
@@ -178,7 +221,11 @@ export async function pathData(settings: Settings, today: string): Promise<PathD
   const schoolGoal = plan.schools_goal;
   const schoolMs: Milestone[] = [
     { label: `${Math.ceil(schoolGoal / 2)} schools researched`, date: addMonths(submit, -9), met: inPlay.length >= Math.ceil(schoolGoal / 2) },
-    { label: `${schoolGoal} on the list, with reach, target and likely`, date: addMonths(submit, -3), met: inPlay.length >= schoolGoal && tiers.reach > 0 && tiers.target > 0 && tiers.likely > 0 },
+    {
+      label: `${schoolGoal} on the list, with reach, target and likely`,
+      date: addMonths(submit, -3),
+      met: inPlay.length >= schoolGoal && tiers.reach > 0 && tiers.target > 0 && tiers.likely > 0,
+    },
     { label: `${schoolGoal} marked Applying`, date: addMonths(submit, -1), met: applying.length >= schoolGoal },
   ];
   const nextSchool = schoolMs.find((m) => !m.met);
@@ -193,11 +240,17 @@ export async function pathData(settings: Settings, today: string): Promise<PathD
     sub: `${applying.length} applying · goal ${schoolGoal}`,
     progress: inPlay.length / schoolGoal,
     status: inPlay.length === 0 ? "todo" : fromMilestones(schoolMs, today),
-    next: inPlay.length === 0 ? "Add the first schools you're considering." : nextSchool ? `${nextSchool.label} by ${niceDate(nextSchool.date)}.` : "List is final.",
+    next:
+      inPlay.length === 0
+        ? "Add the first schools you're considering."
+        : nextSchool
+          ? `${nextSchool.label} by ${niceDate(nextSchool.date)}.`
+          : "List is final.",
     milestones: schoolMs,
     lines: [`Reach ${tiers.reach} · Target ${tiers.target} · Likely ${tiers.likely}`],
   };
-  if (score && above.length) schoolsTrack.lines.push(`${above.length} with a median MCAT more than 2 above your ${plan.mcat_score !== null ? "score" : "latest practice"}`);
+  if (score && above.length)
+    schoolsTrack.lines.push(`${above.length} with a median MCAT more than 2 above your ${plan.mcat_score !== null ? "score" : "latest practice"}`);
   if (decided.length) schoolsTrack.lines.push(`${decided.length} decided`);
 
   // ── Deadlines ───────────────────────────────────────────
@@ -211,7 +264,11 @@ export async function pathData(settings: Settings, today: string): Promise<PathD
     sub: soon[0] ? `Next: ${soon[0].title}, ${niceDate(soon[0].date, { month: "short", day: "numeric" })}` : "Nothing in the next 60 days",
     progress: null,
     status: overdue.length ? "behind" : upcoming.length ? "on_track" : "todo",
-    next: overdue.length ? `Deal with ${overdue.length === 1 ? `"${overdue[0].title}"` : "the overdue items"} first.` : upcoming.length ? "Nothing overdue." : "Add your deadlines (MCAT registration, letters, AMCAS) on the Timeline.",
+    next: overdue.length
+      ? `Deal with ${overdue.length === 1 ? `"${overdue[0].title}"` : "the overdue items"} first.`
+      : upcoming.length
+        ? "Nothing overdue."
+        : "Add your deadlines (MCAT registration, letters, AMCAS) on the Timeline.",
     milestones: [],
     lines: [],
   };
@@ -225,5 +282,6 @@ export async function pathData(settings: Settings, today: string): Promise<PathD
     upcoming,
     missingCompetencies,
     clinicalIsDefault: !clinicalGoal,
+    study: process.env.PREMED_STUDY_DATABASE_URL ? { ok: !!study, url: study?.url ?? STUDY_SITE, summary: study } : null,
   };
 }
